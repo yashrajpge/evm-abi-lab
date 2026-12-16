@@ -26,7 +26,7 @@ Blocks 26,642,763 and 26,642,764, recorded 2026-12-16 and committed as `data/cha
 | Unknown selector | 80 (44 of those selectors are not in 4byte at all) |
 | Decode failures | 0 |
 | Re-encode check | **286 of 295 reproduced the original calldata byte for byte** |
-| ...the other 9 | known selector, but 1-2,564 bytes of calldata the signature does not explain |
+| ...the other 9 | known selector, but calldata the signature does not explain, up to 2,560 bytes |
 | Intrinsic gas check | **518 of 518 transactions used at least their intrinsic gas** |
 | Calldata share of gas used | median 1.5%, mean 2.6%, p90 5.9% |
 | Logs decoded | **1,302 of 1,469 (88.6%)** - 1,011 from the registry, 291 resolved via 4byte |
@@ -37,7 +37,7 @@ The two checks that matter most are the last two rows of the top half. Re-encodi
 **The nine transactions with unexplained bytes are the interesting result.** One is a `transfer(address,uint256)` call carrying 2,628 bytes of calldata where the signature accounts for 64. A decoder that trusts the selector, decodes two arguments and ignores the tail prints a confident, wrong transfer - exactly the kind of output a person then acts on. This one says so instead:
 
 ```
-warning: 2564 bytes follow the arguments and this signature does not explain them
+warning: 2560 bytes follow the arguments and this signature does not explain them
 ```
 
 **Where it fails, named.** 80 of 375 transactions had a selector nothing could name. 44 of those selectors have no entry in 4byte at all: unverified contracts and private functions. Another 8 had candidates, none of which fit the bytes, which is what a tuple-typed or mis-registered signature looks like. On the log side, 85 of the 179 unknown topics were unresolvable, and of the 94 that resolved, 49 had more than one possible set of indexed positions - the directory stores the signature but not which arguments the contract marked `indexed`, and every static argument is one word, so the data often cannot tell them apart. The leftmost mask is used and the ambiguity is counted rather than papered over.
