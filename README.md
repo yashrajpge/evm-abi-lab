@@ -65,7 +65,7 @@ python3 -m unittest discover -s tests -t .
 | Solidity ABI spec examples (`bar`, `baz`, `sam`, `f`) | 4 of 4 encode byte for byte |
 | Nested dynamic example `g(uint256[][],string[])` | matches the specification word for word (20 words) |
 | The same five examples decoded back | 5 of 5 return their original values |
-| Keccak-256 against pycryptodome on random payloads | 500 of 500 identical, including the 136-byte rate boundary |
+| Keccak-256 against pycryptodome on random payloads | 500 of 500 identical, including the 136-byte rate boundary (this one test skips if pycryptodome is not installed; `pip install pycryptodome`) |
 | Encode then decode round trips | 29 of 29 |
 | Registry selectors confirmed on 4byte.directory | 41 of 42 (`claim()` was not returned by the API when checked) |
 | Random bytes handed to the decoder | 300 blobs, every failure an `AbiError`, no other exception |
