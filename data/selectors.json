@@ -1,0 +1,57 @@
+{
+  "source": "Signatures are the canonical forms used by the respective contracts. Selectors are computed at load time from the signature, never stored.",
+  "entries": [
+    {"signature": "transfer(address,uint256)", "params": ["to", "amount"], "category": "ERC-20"},
+    {"signature": "transferFrom(address,address,uint256)", "params": ["from", "to", "amount"], "category": "ERC-20"},
+    {"signature": "approve(address,uint256)", "params": ["spender", "amount"], "category": "ERC-20"},
+    {"signature": "allowance(address,address)", "params": ["owner", "spender"], "category": "ERC-20"},
+    {"signature": "balanceOf(address)", "params": ["account"], "category": "ERC-20"},
+    {"signature": "totalSupply()", "params": [], "category": "ERC-20"},
+    {"signature": "decimals()", "params": [], "category": "ERC-20"},
+    {"signature": "symbol()", "params": [], "category": "ERC-20"},
+    {"signature": "name()", "params": [], "category": "ERC-20"},
+
+    {"signature": "safeTransferFrom(address,address,uint256)", "params": ["from", "to", "tokenId"], "category": "ERC-721"},
+    {"signature": "safeTransferFrom(address,address,uint256,bytes)", "params": ["from", "to", "tokenId", "data"], "category": "ERC-721"},
+    {"signature": "ownerOf(uint256)", "params": ["tokenId"], "category": "ERC-721"},
+    {"signature": "getApproved(uint256)", "params": ["tokenId"], "category": "ERC-721"},
+    {"signature": "setApprovalForAll(address,bool)", "params": ["operator", "approved"], "category": "ERC-721 / ERC-1155"},
+    {"signature": "isApprovedForAll(address,address)", "params": ["owner", "operator"], "category": "ERC-721 / ERC-1155"},
+    {"signature": "tokenURI(uint256)", "params": ["tokenId"], "category": "ERC-721"},
+
+    {"signature": "safeBatchTransferFrom(address,address,uint256[],uint256[],bytes)", "params": ["from", "to", "ids", "amounts", "data"], "category": "ERC-1155"},
+    {"signature": "balanceOfBatch(address[],uint256[])", "params": ["accounts", "ids"], "category": "ERC-1155"},
+
+    {"signature": "deposit()", "params": [], "category": "WETH"},
+    {"signature": "withdraw(uint256)", "params": ["amount"], "category": "WETH / staking", "note": "Same selector in WETH and in many staking contracts; the target contract decides which."},
+
+    {"signature": "permit(address,address,uint256,uint256,uint8,bytes32,bytes32)", "params": ["owner", "spender", "value", "deadline", "v", "r", "s"], "category": "EIP-2612"},
+    {"signature": "nonces(address)", "params": ["owner"], "category": "EIP-2612"},
+    {"signature": "DOMAIN_SEPARATOR()", "params": [], "category": "EIP-2612"},
+
+    {"signature": "transferOwnership(address)", "params": ["newOwner"], "category": "Ownable"},
+    {"signature": "renounceOwnership()", "params": [], "category": "Ownable"},
+    {"signature": "owner()", "params": [], "category": "Ownable"},
+
+    {"signature": "swapExactTokensForTokens(uint256,uint256,address[],address,uint256)", "params": ["amountIn", "amountOutMin", "path", "to", "deadline"], "category": "Uniswap V2 Router"},
+    {"signature": "swapExactETHForTokens(uint256,address[],address,uint256)", "params": ["amountOutMin", "path", "to", "deadline"], "category": "Uniswap V2 Router"},
+    {"signature": "swapExactTokensForETH(uint256,uint256,address[],address,uint256)", "params": ["amountIn", "amountOutMin", "path", "to", "deadline"], "category": "Uniswap V2 Router"},
+    {"signature": "addLiquidity(address,address,uint256,uint256,uint256,uint256,address,uint256)", "params": ["tokenA", "tokenB", "amountADesired", "amountBDesired", "amountAMin", "amountBMin", "to", "deadline"], "category": "Uniswap V2 Router"},
+
+    {"signature": "exactInputSingle((address,address,uint24,address,uint256,uint256,uint256,uint160))", "params": ["params"], "category": "Uniswap V3 SwapRouter", "note": "params is the ExactInputSingleParams struct: tokenIn, tokenOut, fee, recipient, deadline, amountIn, amountOutMinimum, sqrtPriceLimitX96."},
+    {"signature": "exactInput((bytes,address,uint256,uint256))", "params": ["params"], "category": "Uniswap V3 SwapRouter"},
+    {"signature": "unwrapWETH9(uint256,address)", "params": ["amountMinimum", "recipient"], "category": "Uniswap V3 SwapRouter"},
+    {"signature": "refundETH()", "params": [], "category": "Uniswap V3 SwapRouter"},
+
+    {"signature": "multicall(bytes[])", "params": ["data"], "category": "Multicall"},
+
+    {"signature": "stake(uint256)", "params": ["amount"], "category": "Staking"},
+    {"signature": "unstake(uint256)", "params": ["amount"], "category": "Staking"},
+    {"signature": "claim()", "params": [], "category": "Staking"},
+
+    {"signature": "supply(address,uint256,address,uint16)", "params": ["asset", "amount", "onBehalfOf", "referralCode"], "category": "Aave V3 Pool"},
+    {"signature": "withdraw(address,uint256,address)", "params": ["asset", "amount", "to"], "category": "Aave V3 Pool"},
+    {"signature": "borrow(address,uint256,uint256,uint16)", "params": ["asset", "amount", "interestRateMode", "referralCode"], "category": "Aave V3 Pool"},
+    {"signature": "repay(address,uint256,uint256,address)", "params": ["asset", "amount", "interestRateMode", "onBehalfOf"], "category": "Aave V3 Pool"}
+  ]
+}
