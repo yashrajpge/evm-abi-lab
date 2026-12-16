@@ -19,6 +19,7 @@ from .abi import (
     AbiType,
     canonical_signature,
     decode,
+    encode,
     format_value,
     parse_signature,
     parse_type,
@@ -65,6 +66,11 @@ class DecodedCall:
     args: list[Any] = field(default_factory=list)
     words: list[int] = field(default_factory=list)
     error: Optional[str] = None
+    # Bytes left over after the signature's arguments: a known selector does
+    # not promise the calldata fits it, and a decoder that ignores the tail
+    # will print a confident, wrong call.
+    trailing: int = 0
+    round_trip: bool = True
 
     @property
     def known(self) -> bool:
@@ -83,6 +89,12 @@ class DecodedCall:
             width = max((len(name) for name in self.entry.params), default=0)
             for name, abi_type, value in zip(self.entry.params, self.entry.types, self.args):
                 lines.append(f"  {name.ljust(width)}  {str(abi_type).ljust(18)}  {format_value(abi_type, value)}")
+            if self.trailing:
+                lines.append(
+                    f"warning: {self.trailing} bytes follow the arguments and this signature does not explain them"
+                )
+            elif not self.round_trip:
+                lines.append("warning: re-encoding these arguments does not reproduce the original calldata")
             return "\n".join(lines)
         lines.append(f"selector 0x{self.selector}  not in the registry")
         if self.words:
@@ -133,13 +145,27 @@ class Registry:
             args = decode(entry.types, raw[4:])
         except AbiError as error:
             return DecodedCall(data=raw, selector=selector_hex, entry=entry, error=str(error))
-        return DecodedCall(data=raw, selector=selector_hex, entry=entry, args=args)
+        reencoded = encode(list(entry.types), args)
+        trailing = 0
+        round_trip = reencoded == raw[4:]
+        if not round_trip and raw[4:].startswith(reencoded):
+            trailing = len(raw) - 4 - len(reencoded)
+        return DecodedCall(
+            data=raw,
+            selector=selector_hex,
+            entry=entry,
+            args=args,
+            trailing=trailing,
+            round_trip=round_trip,
+        )
 
     def to_json(self, call: DecodedCall) -> dict:
         payload: dict[str, Any] = {
             "selector": "0x" + call.selector,
             "known": call.known,
             "calldata_bytes": len(call.data),
+            "round_trip": call.round_trip,
+            "trailing_bytes": call.trailing,
         }
         if call.entry is not None:
             payload["signature"] = call.entry.signature
