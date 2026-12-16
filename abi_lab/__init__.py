@@ -1,6 +1,7 @@
-"""abi_lab: Keccak-256, ABI encoding and decoding, selector lookup, calldata gas.
+"""abi_lab: Keccak-256, ABI encoding and decoding, selectors, event logs, calldata gas.
 
-Pure standard library, no dependencies.
+Pure standard library, no dependencies. Decoding is offline; the optional RPC
+client and 4byte resolver are the only parts that touch the network.
 """
 
 from .abi import (
@@ -15,8 +16,10 @@ from .abi import (
     parse_signature,
     parse_type,
 )
+from .events import DecodedLog, EventEntry, EventRegistry, event_topic_of
 from .gas import GasReport, calldata_gas, intrinsic_gas, report
 from .keccak import keccak256, keccak256_hex
+from .rpc import Rpc, RpcError, TransportError
 from .selectors import DecodedCall, Entry, Registry, selector_of
 
 __all__ = [
@@ -30,6 +33,10 @@ __all__ = [
     "format_value",
     "parse_signature",
     "parse_type",
+    "DecodedLog",
+    "EventEntry",
+    "EventRegistry",
+    "event_topic_of",
     "GasReport",
     "calldata_gas",
     "intrinsic_gas",
@@ -40,6 +47,9 @@ __all__ = [
     "Entry",
     "Registry",
     "selector_of",
+    "Rpc",
+    "RpcError",
+    "TransportError",
 ]
 
-__version__ = "1.0.0"
+__version__ = "2.0.0"
