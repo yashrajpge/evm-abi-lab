@@ -6,8 +6,9 @@ head/tail encoding of static and dynamic values, and decoding back to Python
 values.
 
 Supported types: uint<M>, int<M>, address, bool, bytes<M>, bytes, string,
-arrays T[] and T[k], and tuples (including nested and dynamic tuples). Fixed
-point types (fixed/ufixed) and the ``function`` type are not supported and
+function, arrays T[] and T[k], and tuples (including nested and dynamic
+tuples). A function value is 24 bytes, an address and a selector, encoded in
+one right-padded word. Fixed point types (fixed/ufixed) are not supported and
 raise :class:`AbiError`.
 """
 
@@ -33,7 +34,8 @@ class AbiError(ValueError):
 class AbiType:
     """A parsed ABI type.
 
-    ``kind`` is one of uint, int, address, bool, bytes, string, array, tuple.
+    ``kind`` is one of uint, int, address, bool, bytes, string, function,
+    array, tuple.
     ``size`` is the bit width for uint/int, the byte length for bytes<M>, and
     the element count for a fixed array (``None`` for a dynamic array).
     """
@@ -62,7 +64,7 @@ class AbiType:
             return f"{self.kind}{self.size}"
         if self.kind == "bytes":
             return "bytes" if self.size is None else f"bytes{self.size}"
-        if self.kind in ("address", "bool", "string"):
+        if self.kind in ("address", "bool", "string", "function"):
             return self.kind
         if self.kind == "array":
             suffix = "[]" if self.size is None else f"[{self.size}]"
@@ -196,7 +198,10 @@ def _parse_elementary(base: str) -> AbiType:
     if base in ("fixed", "ufixed") or base.startswith(("fixed", "ufixed")):
         raise AbiError("fixed point types are not supported")
     if base == "function":
-        raise AbiError("the 'function' type is not supported")
+        # A function value is bytes24 in the ABI: a 20-byte address and a 4-byte
+        # selector, right-padded to one word. Solidity calls it "function"; the
+        # canonical signature keeps that spelling rather than bytes24.
+        return AbiType("function", size=24)
     if base == "tuple":
         raise AbiError("'tuple' is not valid inside a signature; write the components instead")
     raise AbiError(f"unknown ABI type {base!r}")
@@ -321,6 +326,8 @@ def _encode_static(abi_type: AbiType, value: Any) -> bytes:
     if kind == "bytes":
         payload = _as_fixed_bytes(value, abi_type)
         return payload.ljust(WORD, b"\x00")
+    if kind == "function":
+        return _as_function(value).ljust(WORD, b"\x00")
     if kind == "array":
         items = _as_sequence(value, abi_type)
         return _encode_sequence([abi_type.inner] * abi_type.size, items)
@@ -406,6 +413,21 @@ def _as_bytes(value: Any) -> bytes:
                 raise AbiError(f"{value!r} is not valid hex") from error
         return value.encode("utf-8")
     raise AbiError(f"expected bytes or a string, got {type(value).__name__}")
+
+
+def _as_function(value: Any) -> bytes:
+    """Read a function value: 24 bytes of address and selector, as bytes or hex."""
+    if isinstance(value, (bytes, bytearray)) and len(value) == 24:
+        return bytes(value)
+    if isinstance(value, str):
+        text = value[2:] if value.startswith(("0x", "0X")) else value
+        if re.fullmatch(r"[0-9a-fA-F]{48}", text):
+            return bytes.fromhex(text)
+        raise AbiError(
+            f"{value!r} is not a function value: expected 24 bytes, the 20-byte address "
+            "followed by the 4-byte selector"
+        )
+    raise AbiError(f"cannot read {value!r} as a function value")
 
 
 def _as_fixed_bytes(value: Any, abi_type: AbiType) -> bytes:
@@ -508,6 +530,8 @@ def _decode_static(abi_type: AbiType, word: bytes) -> Any:
         return bool(value)
     if kind == "bytes":
         return word[: abi_type.size]
+    if kind == "function":
+        return word[:24]
     if kind == "array":
         return _decode_sequence([abi_type.inner] * abi_type.size, word)
     if kind == "tuple":
@@ -524,7 +548,7 @@ def format_value(abi_type: AbiType, value: Any) -> str:
     """Render a decoded value the way a block explorer would."""
     if abi_type.kind == "address":
         return str(value)
-    if abi_type.kind in ("bytes", "string"):
+    if abi_type.kind in ("bytes", "string", "function"):
         if isinstance(value, bytes):
             return "0x" + value.hex()
         return repr(value)
@@ -543,7 +567,7 @@ def to_json_value(abi_type: AbiType, value: Any) -> Any:
     """Convert a decoded value into something ``json.dumps`` accepts."""
     if abi_type.kind == "address":
         return str(value)
-    if abi_type.kind == "bytes":
+    if abi_type.kind in ("bytes", "function"):
         return "0x" + value.hex()
     if abi_type.kind == "array":
         return [to_json_value(abi_type.inner, item) for item in value]
