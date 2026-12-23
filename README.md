@@ -58,7 +58,7 @@ The most common calls in the sample, with the gas they actually used:
 python3 -m unittest discover -s tests -t .
 ```
 
-91 tests, all passing.
+99 tests, all passing.
 
 | Check | Result |
 | --- | --- |
@@ -67,6 +67,7 @@ python3 -m unittest discover -s tests -t .
 | The same five examples decoded back | 5 of 5 return their original values |
 | Keccak-256 against pycryptodome on random payloads | 500 of 500 identical, including the 136-byte rate boundary (this one test skips if pycryptodome is not installed; `pip install pycryptodome`) |
 | Encode then decode round trips | 29 of 29 |
+| The `function` type | parsed, encoded as 24 bytes in one word, round-tripped, kept as `function` in the canonical signature (`setCallback(function)` is `8a68ff5b`), and rejected for any value that is not 24 bytes |
 | Registry selectors confirmed on 4byte.directory | 41 of 42 (`claim()` was not returned by the API when checked) |
 | Random bytes handed to the decoder | 300 blobs, every failure an `AbiError`, no other exception |
 | Event topics | pinned against three topics in public use (`Transfer`, `Approval`, V2 `Sync`) |
@@ -79,7 +80,7 @@ python3 -m unittest discover -s tests -t .
 ## What it does not do
 
 - **No EVM, no simulation.** It decodes bytes and reads receipts. It does not execute a call, read storage, or tell you what a transaction did beyond what its calldata and logs say.
-- **Not a complete ABI implementation.** `fixed`/`ufixed` and the `function` type are rejected rather than half-supported. Parameter names come from the registry, not from a contract's JSON ABI.
+- **Not a complete ABI implementation.** `fixed`/`ufixed` are rejected rather than half-supported. The `function` type is supported as what the ABI says it is, 24 bytes of address and selector in one word; it is not a callback handle this tool can resolve to a target contract. Parameter names come from the registry, not from a contract's JSON ABI.
 - **The registry is a convenience list, not an authority.** Selectors collide by design: `withdraw(uint256)` is both WETH and a common staking signature, and only the target contract says which one you are looking at. That is also why a known selector can still be the wrong answer, which the round-trip check catches.
 - **An inferred event mask is a guess when the arguments are all static.** It is marked as such and counted separately.
 - **4byte is a public directory, not a source of truth.** It is noisy by nature; the re-encode and data-fit checks are what make its answers usable, and they also reject good signatures whose types our parser cannot express.
@@ -173,7 +174,7 @@ data/events.json       40 event signatures with their indexed positions
 data/chain_sample.json two real blocks, recorded 2026-12-16
 tools/record_sample.py record a fresh sample
 tools/chain_measure.py measure the committed sample
-tests/                 91 tests, no network needed
+tests/                 99 tests, no network needed
 ```
 
 ## License
