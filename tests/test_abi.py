@@ -225,3 +225,59 @@ class FormattingTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FunctionTypeTests(unittest.TestCase):
+    """The ``function`` type: 24 bytes of address and selector in one word."""
+
+    VALUE = "0x" + "11" * 20 + "a9059cbb"
+    RAW = bytes.fromhex("11" * 20 + "a9059cbb")
+
+    def test_parses_as_a_static_24_byte_value(self):
+        parsed = parse_type("function")
+        self.assertEqual(parsed.kind, "function")
+        self.assertEqual(parsed.size, 24)
+        self.assertFalse(parsed.is_dynamic)
+        self.assertEqual(str(parsed), "function")
+
+    def test_encodes_as_one_right_padded_word(self):
+        encoded = encode([parse_type("function")], [self.VALUE])
+        self.assertEqual(encoded, self.RAW + b"\x00" * 8)
+        self.assertEqual(len(encoded), 32)
+
+    def test_accepts_raw_bytes_and_hex(self):
+        function = parse_type("function")
+        self.assertEqual(encode([function], [self.RAW]), encode([function], [self.VALUE]))
+        self.assertEqual(encode([function], [self.RAW.hex()]), encode([function], [self.VALUE]))
+
+    def test_round_trips(self):
+        function = parse_type("function")
+        decoded = decode([function], encode([function], [self.VALUE]))
+        self.assertEqual(decoded, [self.RAW])
+        self.assertEqual(format_value(function, decoded[0]), self.VALUE)
+
+    def test_keeps_its_name_in_the_canonical_signature(self):
+        function = parse_type("function")
+        self.assertEqual(canonical_signature("setCallback", [function]), "setCallback(function)")
+        selector = keccak256(b"setCallback(function)")[:4]
+        self.assertEqual(selector, bytes.fromhex("8a68ff5b"))
+
+    def test_works_inside_arrays_and_tuples(self):
+        array = parse_type("function[2]")
+        self.assertEqual(len(encode([array], [[self.VALUE, self.VALUE]])), 64)
+        tuple_type = parse_type("(function,uint256)")
+        encoded = encode([tuple_type], [[self.VALUE, 7]])
+        self.assertEqual(len(encoded), 64)
+        self.assertEqual(decode([tuple_type], encoded), [[self.RAW, 7]])
+
+    def test_rejects_values_that_are_not_24_bytes(self):
+        function = parse_type("function")
+        for bad in ["0x" + "11" * 20, "0x" + "11" * 25, b"\x01" * 20, 5, None]:
+            with self.assertRaises(AbiError):
+                encode([function], [bad])
+
+    def test_padding_is_not_checked_on_decode(self):
+        # Consistent with bytes<M>: the tail of the word is ignored, not policed.
+        function = parse_type("function")
+        decoded = decode([function], self.RAW + b"\xff" * 8)
+        self.assertEqual(decoded, [self.RAW])
